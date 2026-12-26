@@ -1,7 +1,7 @@
 # Token Cost App — OC Codex
 
 [![Latest Release](https://img.shields.io/github/v/release/blackkcold/Token-Cost-App-OC-Codex?label=latest)](https://github.com/blackkcold/Token-Cost-App-OC-Codex/releases/tag/v1.4.0)
-[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/license-MITNC--1.0-blue)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-macOS%2014.0+-lightgrey)]()
 [![Swift](https://img.shields.io/badge/Swift-6.0-FA7343?logo=swift)]()
 
@@ -147,7 +147,7 @@ Production Relay implementation and deployment remain private. Public builds and
 
 ### License
 
-MIT License — see [LICENSE](LICENSE)
+[MITNC-1.0](LICENSE) (`LicenseRef-MITNC-1.0`) applies to project-owned code available for relicensing. It uses MIT-style terms with an Anthropic exclusion (source-available, not OSI-approved open source). Existing MIT grants to earlier copies/releases are unaffected. Independent third-party and vendored material retain their original licenses: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ---
 
@@ -289,4 +289,4 @@ Production Relay 实现与部署保持私有，Public App 的构建和测试不�
 
 ### 许可证
 
-MIT License - 详见 [LICENSE](LICENSE)
+自有且有权重新授权的源码采用 [MITNC-1.0](LICENSE)（`LicenseRef-MITNC-1.0`），限制 Anthropic 使用的 MIT 风格源码公开许可证，并非 OSI 认可的开源许可证。此前按 MIT 获得的副本与已发布版本保留既有授权；第三方及独立授权的内置材料继续使用原许可，详见 [第三方声明](THIRD_PARTY_NOTICES.md)。
