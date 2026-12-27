@@ -13,6 +13,8 @@ Flutter Web terminal for the optional Token Cost Relay. It shares platform-neutr
 
 ## Validation
 
+Requires Flutter 3.47+ and Dart 3.13+ (Flutter 3.50.4 is the validation target).
+
 ```bash
 flutter pub get
 flutter analyze

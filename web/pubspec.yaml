@@ -1,15 +1,17 @@
 name: token_cost_terminal
 description: Secure browser terminal for the Token Cost Relay.
 publish_to: none
-version: 0.1.0+1
+version: 0.1.1+2
 
 environment:
-  sdk: ^3.12.2
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
 
 dependencies:
   flutter:
     sdk: flutter
-  mobile_scanner: 7.4.0
+  material_ui: 1.14.0
+  mobile_scanner: 7.4.1
   relay_core:
     path: ../packages/relay_core
   web: 1.1.1

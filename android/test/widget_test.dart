@@ -1,7 +1,26 @@
-import 'package:flutter_test/flutter_test.dart';
+import 'package:balance_monitor/main.dart';
 import 'package:balance_monitor/views/dashboard_view.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('unpaired dashboard renders with standalone Material widgets', (
+    tester,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    await tester.pumpWidget(
+      BalanceMonitorApp(
+        relayEndpoint: Uri.parse('https://relay.example.invalid'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('余额监控'), findsOneWidget);
+    expect(find.text('请扫描 Mac 端生成的安全配对二维码'), findsOneWidget);
+    expect(find.text('扫描配对'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   test('Mac 恢复在线后清除普通离线提示', () {
     expect(
       statusMessageAfterOnlineCheck(

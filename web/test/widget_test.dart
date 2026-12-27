@@ -21,6 +21,14 @@ void main() {
     expect(find.text('A QUIET WINDOW\nINTO YOUR MAC.'), findsOneWidget);
     expect(find.text('OPEN CAMERA'), findsOneWidget);
     expect(find.text('PASTE LINK'), findsOneWidget);
+    await tester.ensureVisible(find.text('PASTE LINK'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('PASTE LINK'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('PASTE PAIRING LINK'), findsOneWidget);
+    expect(find.text('VERIFY & CLAIM'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
 

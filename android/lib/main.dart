@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'services/relay_endpoint.dart';
 import 'views/dashboard_view.dart';
