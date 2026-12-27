@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:relay_core/relay_core.dart';
 
 import '../controllers/terminal_session_controller.dart';

@@ -49,7 +49,7 @@ macOS 桌面端 ──(生成配对二维码)──► Android 手机端
 
 ### 环境要求
 
-- Flutter SDK（stable）+ Dart 3.12+
+- Flutter SDK 3.47+ + Dart 3.13+（Flutter 3.50.4 验证目标）
 - JDK 17（Android 构建必需）
 
 ### 常用命令

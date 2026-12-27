@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v1.4.3] - 2026-12-27
+
+### Fixed
+
+- Android / Web 终端改用 Flutter 官方独立 `material_ui` 包，解决 Flutter 3.50 的 Material SDK 导入弃用诊断；同步依赖锁定和终端版本。
+- 扫码依赖升级至 mobile_scanner 7.4.1，修复 Dart 3.14 Web JS interop 编译错误；保留 Relay Contract 1.2 配对、加密和会话行为。
+
+### Changed
+
+- 自有项目材料迁移到 MITNC-1.0；第三方许可证和旧版本授权保持不变。
+
 ## [v1.4.2] - 2026-10-21
 
 ### Added
@@ -758,7 +769,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 构建/运行/调试脚本 `build_and_run_codex.sh`
 - 安全只读设计 + SafeFileStore 沙箱文件读写
 
-[Unreleased]: https://github.com/blackkcold/Token-Cost-App-OC-Codex/compare/v1.4.2...HEAD
+[Unreleased]: https://github.com/blackkcold/Token-Cost-App-OC-Codex/compare/v1.4.3...HEAD
+[v1.4.3]: https://github.com/blackkcold/Token-Cost-App-OC-Codex/compare/v1.4.2...v1.4.3
 [v1.4.2]: https://github.com/blackkcold/Token-Cost-App-OC-Codex/compare/v1.4.0...v1.4.2
 [v1.4.0]: https://github.com/blackkcold/Token-Cost-App-OC-Codex/compare/v1.3.0...v1.4.0
 [v1.3.0]: https://github.com/blackkcold/Token-Cost-App-OC-Codex/compare/v1.2.0...v1.3.0
