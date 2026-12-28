@@ -16,7 +16,7 @@
 #   APP_BUILDS_DIR    覆盖产物根目录（默认仓库同级 ../App-Builds，CI 可覆盖）
 #   RELAY_BASE_URL    Production Relay HTTPS 地址（release 必需，不写入仓库）
 #   UPDATE_MANIFEST_PRIVATE_KEY_PEM / UPDATE_MANIFEST_PUBLIC_KEY_B64
-#                     签名 update manifest 密钥（缺失时降级为无签名 Release）
+#                     正式版 update manifest Ed25519 签名密钥（必须同时提供）
 # =============================================================================
 set -euo pipefail
 
@@ -336,20 +336,14 @@ write_update_manifest() {
   local asset_size sha256 signature
 
   if [[ -z "${UPDATE_MANIFEST_PRIVATE_KEY_PEM:-}" ]] || [[ -z "$UPDATE_MANIFEST_PUBLIC_KEY_B64" ]]; then
-    echo "warning: UPDATE_MANIFEST_PRIVATE_KEY_PEM or UPDATE_MANIFEST_PUBLIC_KEY_B64 not set; skipping signed update manifest" >&2
-    return 0
+    echo "UPDATE_MANIFEST_PRIVATE_KEY_PEM and UPDATE_MANIFEST_PUBLIC_KEY_B64 are required for release" >&2
+    return 1
   fi
 
   asset_size="$(stat -f '%z' "$zip_path")"
   sha256="$(shasum -a 256 "$zip_path" | cut -d ' ' -f 1)"
-  signature="$(
-    printf '%s\n%s\n%s\n%s\n%s\n%s\n' \
-      "$RELEASE_TAG" "$BUNDLE_ID" "$APP_ARCH" "$APP_ZIP_NAME" "$asset_size" "$sha256" \
-      | openssl pkeyutl -sign -rawin \
-        -inkey <(printf '%s' "$UPDATE_MANIFEST_PRIVATE_KEY_PEM") \
-        -in /dev/stdin \
-      | openssl base64 -A
-  )"
+  signature="$(bash "$ROOT_DIR/script/sign_update_manifest.sh" \
+    "$RELEASE_TAG" "$BUNDLE_ID" "$APP_ARCH" "$APP_ZIP_NAME" "$asset_size" "$sha256")"
 
   python3 - "$manifest_path" "$RELEASE_TAG" "$BUNDLE_ID" "$APP_ARCH" "$APP_ZIP_NAME" "$asset_size" "$sha256" "$signature" <<'PY'
 import json

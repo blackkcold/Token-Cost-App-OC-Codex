@@ -23,10 +23,19 @@ jobs:
         run: python3 script/check_relay_contract_snapshot.py
       - name: Check Developer Mode Banned Symbols
         run: bash script/check_developer_mode_banned_symbols.sh
+      - name: Update manifest signing regression
+        run: bash script/test_update_manifest_signing.sh
       - name: Build
         run: swift build
       - name: Test
         run: swift test
+
+  manifest-signing:
+    name: Update Manifest Signing (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: bash script/test_update_manifest_signing.sh
 
   relay-core:
     name: Relay Core (Dart)
