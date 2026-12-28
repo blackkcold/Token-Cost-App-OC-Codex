@@ -1,35 +1,45 @@
 # Token Cost App — OC Codex
 
+**Native macOS token usage, subscription cost and quota dashboard for OpenCode and Codex.**  
+原生 macOS AI 编程 Token 用量、订阅费用与余额监控。OpenCode / Codex 本地只读统计。
+
 [![Latest Release](https://img.shields.io/github/v/release/blackkcold/Token-Cost-App-OC-Codex?label=latest)](https://github.com/blackkcold/Token-Cost-App-OC-Codex/releases/latest)
 [![License: MITNC-1.0](https://img.shields.io/badge/license-MITNC--1.0-blue)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-macOS%2014.0+-lightgrey)]()
 [![Swift](https://img.shields.io/badge/Swift-6.0-FA7343?logo=swift)]()
 
-[English](#english) | [中文](#中文)
+[English](#english) | [中文](#中文) | [macOS download / 下载](https://github.com/blackkcold/Token-Cost-App-OC-Codex/releases/latest) | [Android companion](android/README.md) | [Web terminal (source)](web/README.md)
 
 ---
 
 ## English
 
-A native macOS dashboard for visualizing token usage and cost across AI coding tools. OpenCode/Codex source analysis is local and read-only; the optional Relay feature sends only end-to-end encrypted balance snapshots between paired clients.
+A native macOS dashboard for visualizing token usage and cost across AI coding tools. OpenCode SQLite databases and Codex JSONL session logs are analyzed locally and read-only. Optional Provider balance queries and encrypted Relay features use documented network paths.
+
+### Choose your workflow
+
+- **Developer cost tracking on Mac:** Compare OpenCode and Codex usage alongside configured fixed subscription fees and pay-as-you-go API estimates. Use the dashboard or menu bar to monitor usage; estimates are not provider invoices.
+- **Provider quota on another device:** Optional paired Android and browser terminal source clients use the private Relay and Mac approval. This is not a standalone Android cost calculator or a public web service.
+- **Install:** [Latest published macOS release](https://github.com/blackkcold/Token-Cost-App-OC-Codex/releases/latest) lists the actual available binaries. Android and Web are also documented source clients ([Android](android/README.md), [Web](web/README.md)); the latest macOS release is not a guarantee of an Android APK or publicly hosted PWA. Verify release assets and matching Relay compatibility first.
 
 ### System Architecture
 
-This public repository contains two clients that can optionally use a separately maintained Private Relay:
+This public repository contains a macOS app and companion terminal source clients that can optionally use a separately maintained Private Relay:
 
 | System | Directory | Role |
 |--------|-----------|------|
 | **macOS desktop app** | `Sources/` | Local data aggregation, provider balance querying, relay client, local state |
 | **Android companion app** | `android/` | Pairing UX, relay client, balance display and state recovery |
+| **Browser terminal (PWA source)** | `web/` | Optional paired Relay terminal; no public hosted endpoint is included |
 | **Private Relay** | Separate private repository | Opaque device-to-device forwarding; server implementation and deployment are not public |
 
-The macOS app is the data owner. The optional Android companion pairs through Protocol v1 and a Private Relay that forwards opaque E2EE envelopes. Production Relay source, deployment configuration and hostname are not part of this repository. The public protocol is maintained separately as **Token-Cost-Relay-Contract**; this repository vendors its test-vector snapshot under `Resources/RelayContract/v1/`.
+The macOS app is the data owner. Companion terminals require the compatible Relay protocol and explicit Mac approval; the Private Relay forwards opaque end-to-end encrypted (E2EE) envelopes. See each companion's source guide for protocol and deployment boundaries. Production Relay source, deployment configuration and hostname are not part of this repository. The public protocol is maintained separately as **Token-Cost-Relay-Contract**; this repository vendors its test-vector snapshot under `Resources/RelayContract/v1/`.
 
 ### Why Token Cost App?
 
-AI coding tools charge by token — but most developers have no idea what they're actually spending. This app gives you:
+AI coding tools may combine usage-based fees and subscriptions. This app gives you:
 - **Unified cost view** across OpenCode, Codex/ChatGPT, MiniMax, and Xiaomi MiMo
-- **Real subscription cost tracking** — not just API estimates, but what you actually pay
+- **Configured subscription cost tracking** — include your fixed subscription fees alongside API usage estimates
 - **Local source analysis** — OpenCode/Codex source files stay local; optional Relay traffic is explicitly E2EE
 
 ### Features
@@ -58,7 +68,7 @@ AI coding tools charge by token — but most developers have no idea what they'r
 
 #### Download
 
-Download the `.zip` or `.dmg` from [GitHub Releases](../../releases). For `.dmg`, open it and drag the app to `/Applications`. For `.zip`, unzip and run the `.app`.
+Download the actual `.zip` or `.dmg` macOS asset from [Latest GitHub Release](https://github.com/blackkcold/Token-Cost-App-OC-Codex/releases/latest). For `.dmg`, open it and drag the app to `/Applications`. For `.zip`, unzip and run the `.app`.
 
 #### Build from Source
 
@@ -153,25 +163,32 @@ Production Relay implementation and deployment remain private. Public builds and
 
 ## 中文
 
-一款原生 macOS 仪表盘应用，用于可视化 AI 编程工具的 token 用量与费用。OpenCode/Codex 源数据分析保持本地只读；可选 Relay 功能只在已配对客户端之间传输端到端加密的余额快照。
+一款原生 macOS 仪表盘应用，用于可视化 AI 编程工具的 Token 用量与费用。OpenCode SQLite 与 Codex JSONL 会话日志本地只读分析；可选 Provider 余额查询和加密 Relay 使用文档列明的网络路径。
+
+### 适用场景
+
+- **Mac AI 编程成本统计：** 在仪表盘或菜单栏查看 OpenCode/Codex 用量、启用的固定订阅费和按量 API 估算，估算不等于 Provider 账单。
+- **手机或网页查看余额：** Android 与 Web 源码配套终端需与 Mac 配对、经 Mac 激活并使用兼容的 Private Relay；不是独立的安卓 Token 计费软件或公开托管网页服务。
+- **下载：** 从 [最新 macOS 发布](https://github.com/blackkcold/Token-Cost-App-OC-Codex/releases/latest) 查看实际附件。Android / Web 源码入口见 [安卓配套端](android/README.md) 和 [网页终端](web/README.md)；Mac 最新发布不代表已有安卓安装包或公网 PWA，需核对实际附件和 Relay 兼容性。
 
 ### 系统架构
 
-本 Public Repository 包含两个客户端，并可选连接独立维护的 Private Relay：
+本 Public Repository 包含 macOS 应用和配套终端源码，可选连接独立维护的 Private Relay：
 
 | 系统 | 目录 | 职责 |
 |------|------|------|
 | **macOS 桌面端** | `Sources/` | 本地数据聚合、Provider 余额查询、中继客户端、本地状态 |
 | **安卓配套 App** | `android/` | 配对交互、中继客户端、余额展示与状态恢复 |
+| **Web/PWA 源码终端** | `web/` | 可选 Relay 配对终端，不含公网托管地址 |
 | **Private Relay** | 独立 Private Repository | 不透明设备转发；服务端实现和部署不公开 |
 
-macOS 桌面端是数据所有者。Android 通过 Protocol v1 和 Private Relay 完成配对及余额展示；Relay 只转发 E2EE 不透明信封。Production Relay 源码、部署配置和真实地址不在本仓库。Public Protocol 单独维护为 **Token-Cost-Relay-Contract**，本仓库仅在 `Resources/RelayContract/v1/` 保存测试向量快照。
+macOS 桌面端是数据所有者。配套终端需要兼容 Relay 协议和 Mac 明确激活；Private Relay 只转发端到端加密信封，协议与部署边界请参照相应终端源码指南。Production Relay 源码、部署配置和真实地址不在本仓库。Public Protocol 单独维护为 **Token-Cost-Relay-Contract**，本仓库仅在 `Resources/RelayContract/v1/` 保存测试向量快照。
 
 ### 为什么需要它？
 
-AI 编程工具按 token 计费，但大多数开发者不清楚自己到底花了多少钱。这个 App 帮你：
+AI 编程工具可能同时采用按量计费和固定订阅。这个 App 帮你：
 - **统一费用视图** — OpenCode、Codex/ChatGPT、MiniMax、小米 MiMo 一目了然
-- **真实订阅成本追踪** — 不是 API 估算，而是你实际支付的订阅费
+- **已配置订阅成本追踪** — 将固定订阅费与 API 用量估算分开统计
 - **本地源数据分析** — OpenCode/Codex 源文件不离开电脑；可选 Relay 流量明确使用 E2EE
 
 ### 功能特性
@@ -200,7 +217,7 @@ AI 编程工具按 token 计费，但大多数开发者不清楚自己到底花�
 
 #### 下载安装
 
-从 [GitHub Releases](../../releases) 页面下载对应版本 `.zip` 或 `.dmg`。`.dmg` 用户可双击打开后拖拽 app 到 `/Applications` 完成安装；`.zip` 解压后直接运行 `.app` 文件。
+从 [GitHub 最新发布](https://github.com/blackkcold/Token-Cost-App-OC-Codex/releases/latest) 页面下载实际提供的 macOS `.zip` 或 `.dmg`。`.dmg` 用户可双击打开后拖拽 app 到 `/Applications` 完成安装；`.zip` 解压后直接运行 `.app` 文件。
 
 #### 从源码构建
 
