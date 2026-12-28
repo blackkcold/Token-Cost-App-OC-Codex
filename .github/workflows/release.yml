@@ -152,25 +152,44 @@ jobs:
           DMG_PATH: ${{ steps.release_assets.outputs.dmg_path }}
           MANIFEST_PATH: ${{ steps.release_assets.outputs.manifest_path }}
           EXPECTED_PUBLIC_KEY: ${{ vars.UPDATE_MANIFEST_PUBLIC_KEY_B64 }}
+          RELEASE_TS: ${{ needs.prepare.outputs.release_ts }}
         run: |
-          python3 - <<'PY'
-          import base64, hashlib, json, os, pathlib, plistlib, zipfile
+          work="$(mktemp -d)"
+          trap 'rm -rf -- "$work"' EXIT
+          python3 - "$work" <<'PY'
+          import base64, hashlib, json, os, pathlib, plistlib, sys, zipfile
           archive = pathlib.Path(os.environ["ZIP_PATH"])
           manifest = json.loads(pathlib.Path(os.environ["MANIFEST_PATH"]).read_text())
           assert manifest["version"] == os.environ["RELEASE_TAG"]
           assert manifest["assetName"] == archive.name
           assert manifest["assetSize"] == archive.stat().st_size
           assert manifest["sha256"] == hashlib.sha256(archive.read_bytes()).hexdigest()
-          assert len(base64.b64decode(manifest["signature"], validate=True)) == 64
+          assert manifest["bundleIdentifier"] == "com.yanghaoran.CodexTokenCost"
+          assert manifest["architecture"] == "arm64"
+          signature = base64.b64decode(manifest["signature"], validate=True)
+          assert len(signature) == 64
           with zipfile.ZipFile(archive) as z:
               names = [n for n in z.namelist() if n.endswith(".app/Contents/Info.plist") and not n.startswith("__MACOSX/")]
               assert len(names) == 1
               plist = plistlib.loads(z.read(names[0]))
               assert plist["UpdateManifestPublicKey"] == os.environ["EXPECTED_PUBLIC_KEY"]
               assert plist["CFBundleIdentifier"] == manifest["bundleIdentifier"]
-              assert plist["CFBundleShortVersionString"].startswith(manifest["version"].removeprefix("v"))
+              expected_version = manifest["version"].removeprefix("v") + "-" + os.environ["RELEASE_TS"]
+              assert plist["CFBundleShortVersionString"] == expected_version
+              assert plist["CFBundleVersion"] == expected_version
+              raw_pin = base64.b64decode(plist["UpdateManifestPublicKey"], validate=True)
+              assert len(raw_pin) == 32
+          work = pathlib.Path(sys.argv[1])
+          fields = ("version", "bundleIdentifier", "architecture", "assetName", "assetSize", "sha256")
+          (work / "canonical").write_bytes(("\n".join(str(manifest[k]) for k in fields) + "\n").encode())
+          (work / "public.der").write_bytes(bytes.fromhex("302a300506032b6570032100") + raw_pin)
+          (work / "signature").write_bytes(signature)
           PY
-          codesign --verify --deep --strict "$(dirname "$ZIP_PATH")/Token Cost App - OC Codex.app"
+          if [[ -x /opt/homebrew/bin/openssl ]]; then openssl_bin=/opt/homebrew/bin/openssl; else openssl_bin="$(command -v openssl)"; fi
+          "$openssl_bin" pkeyutl -verify -rawin -pubin -keyform DER -inkey "$work/public.der" -in "$work/canonical" -sigfile "$work/signature"
+          ditto -x -k "$ZIP_PATH" "$work/unpacked"
+          codesign --verify --deep --strict "$work/unpacked/Token Cost App - OC Codex.app"
+          test "$(lipo -archs "$work/unpacked/Token Cost App - OC Codex.app/Contents/MacOS/CodexTokenCostApp")" = arm64
           hdiutil verify "$DMG_PATH"
 
       - name: Create GitHub Release
