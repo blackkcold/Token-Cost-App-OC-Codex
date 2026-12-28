@@ -9,6 +9,11 @@ on:
         description: Existing semantic version tag to publish (for example v1.2.0)
         required: true
         type: string
+      recover_v143_packaging:
+        description: Recover only the existing unpublished v1.4.3 tag with the reviewed signer compatibility patch
+        required: false
+        default: false
+        type: boolean
       platform:
         description: Release job to run
         required: true
@@ -25,6 +30,10 @@ env:
   #         App-Builds/qa/<qa-pack>, App-Builds/latest/<platform>.
   APP_BUILDS_DIR: ${{ github.workspace }}/App-Builds
 
+concurrency:
+  group: release-${{ github.event_name == 'workflow_dispatch' && inputs.release_version || github.ref_name }}
+  cancel-in-progress: false
+
 jobs:
   prepare:
     name: Prepare release metadata
@@ -32,6 +41,16 @@ jobs:
     outputs:
       release_ts: ${{ steps.release_ts.outputs.release_ts }}
     steps:
+      - name: Validate requested release
+        env:
+          RECOVER_V143: ${{ inputs.recover_v143_packaging || false }}
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          if [[ "$RECOVER_V143" == true && "$RELEASE_TAG" != v1.4.3 ]]; then
+            echo "Recovery is limited to v1.4.3" >&2
+            exit 1
+          fi
+
       - name: Resolve release timestamp
         id: release_ts
         run: |
@@ -53,13 +72,41 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
+          ref: refs/tags/${{ env.RELEASE_TAG }}
       - name: Validate release tag
         run: |
           if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "Invalid release tag: $RELEASE_TAG" >&2
             exit 1
           fi
-          git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}" >/dev/null
+          test "$(git rev-parse HEAD)" = "$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}")"
+          # Never mutate an already published release. Distinguish a genuine
+          # 404 from authentication, network, and service errors.
+          status="$(gh api --include "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" 2>/dev/null | sed -n '1p' | tr -d '\r' || true)"
+          if [[ ! "$status" =~ ^HTTP/[^[:space:]]+[[:space:]]404([[:space:]]|$) ]]; then
+            echo "Release already exists or its absence could not be verified" >&2
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Apply pinned v1.4.3 signing-only recovery
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.recover_v143_packaging }}
+        run: |
+          test "$RELEASE_TAG" = v1.4.3
+          test "$(git rev-parse HEAD)" = f1e61e93e90f8b5fe7f41ed8e35b0ad3abf2e5e9
+          test "$(git rev-parse HEAD^{tree})" = cc09a061b878be3b9e2cba8df296b85836fc5712
+          test -z "$(git status --porcelain)"
+          # Fixed git blobs: this workflow cannot accept arbitrary refs, scripts,
+          # patch locations or source changes for the recovery.
+          git cat-file blob e05f01d1a09e8e5bba79a642a01f55c57a675c01 > script/build_and_run_codex.sh
+          git cat-file blob 8ef943f8099931c8d0a43d15c7452fab255cf091 > script/sign_update_manifest.sh
+          test "$(git hash-object script/build_and_run_codex.sh)" = e05f01d1a09e8e5bba79a642a01f55c57a675c01
+          test "$(git hash-object script/sign_update_manifest.sh)" = 8ef943f8099931c8d0a43d15c7452fab255cf091
+          git diff --exit-code -- . ':(exclude)script/build_and_run_codex.sh'
+          test "$(git ls-files --others --exclude-standard)" = script/sign_update_manifest.sh
+          echo "Recovery source: $(git rev-parse HEAD), tree $(git rev-parse HEAD^{tree})" >> "$GITHUB_STEP_SUMMARY"
+          echo "Packaging-only blobs: e05f01d1a09e8e5bba79a642a01f55c57a675c01, 8ef943f8099931c8d0a43d15c7452fab255cf091" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Package release bundle
         env:
@@ -93,15 +140,65 @@ jobs:
 
           echo "zip_path=${zips[0]}" >> "$GITHUB_OUTPUT"
           echo "dmg_path=${dmgs[0]}" >> "$GITHUB_OUTPUT"
-          if [[ ${#manifests[@]} -ge 1 ]]; then
-            echo "manifest_path=${manifests[0]}" >> "$GITHUB_OUTPUT"
+          if [[ ${#manifests[@]} -ne 1 ]]; then
+            echo "Expected exactly one signed update manifest, found ${#manifests[@]}" >&2
+            exit 1
           fi
+          echo "manifest_path=${manifests[0]}" >> "$GITHUB_OUTPUT"
+
+      - name: Verify release package and manifest
+        env:
+          ZIP_PATH: ${{ steps.release_assets.outputs.zip_path }}
+          DMG_PATH: ${{ steps.release_assets.outputs.dmg_path }}
+          MANIFEST_PATH: ${{ steps.release_assets.outputs.manifest_path }}
+          EXPECTED_PUBLIC_KEY: ${{ vars.UPDATE_MANIFEST_PUBLIC_KEY_B64 }}
+          RELEASE_TS: ${{ needs.prepare.outputs.release_ts }}
+        run: |
+          work="$(mktemp -d)"
+          trap 'rm -rf -- "$work"' EXIT
+          python3 - "$work" <<'PY'
+          import base64, hashlib, json, os, pathlib, plistlib, sys, zipfile
+          archive = pathlib.Path(os.environ["ZIP_PATH"])
+          manifest = json.loads(pathlib.Path(os.environ["MANIFEST_PATH"]).read_text())
+          assert manifest["version"] == os.environ["RELEASE_TAG"]
+          assert manifest["assetName"] == archive.name
+          assert manifest["assetSize"] == archive.stat().st_size
+          assert manifest["sha256"] == hashlib.sha256(archive.read_bytes()).hexdigest()
+          assert manifest["bundleIdentifier"] == "com.yanghaoran.CodexTokenCost"
+          assert manifest["architecture"] == "arm64"
+          signature = base64.b64decode(manifest["signature"], validate=True)
+          assert len(signature) == 64
+          with zipfile.ZipFile(archive) as z:
+              names = [n for n in z.namelist() if n.endswith(".app/Contents/Info.plist") and not n.startswith("__MACOSX/")]
+              assert len(names) == 1
+              plist = plistlib.loads(z.read(names[0]))
+              assert plist["UpdateManifestPublicKey"] == os.environ["EXPECTED_PUBLIC_KEY"]
+              assert plist["CFBundleIdentifier"] == manifest["bundleIdentifier"]
+              expected_version = manifest["version"].removeprefix("v") + "-" + os.environ["RELEASE_TS"]
+              assert plist["CFBundleShortVersionString"] == expected_version
+              assert plist["CFBundleVersion"] == expected_version
+              raw_pin = base64.b64decode(plist["UpdateManifestPublicKey"], validate=True)
+              assert len(raw_pin) == 32
+          work = pathlib.Path(sys.argv[1])
+          fields = ("version", "bundleIdentifier", "architecture", "assetName", "assetSize", "sha256")
+          (work / "canonical").write_bytes(("\n".join(str(manifest[k]) for k in fields) + "\n").encode())
+          (work / "public.der").write_bytes(bytes.fromhex("302a300506032b6570032100") + raw_pin)
+          (work / "signature").write_bytes(signature)
+          PY
+          if [[ -x /opt/homebrew/bin/openssl ]]; then openssl_bin=/opt/homebrew/bin/openssl; else openssl_bin="$(command -v openssl)"; fi
+          "$openssl_bin" pkeyutl -verify -rawin -pubin -keyform DER -inkey "$work/public.der" -in "$work/canonical" -sigfile "$work/signature"
+          ditto -x -k "$ZIP_PATH" "$work/unpacked"
+          codesign --verify --deep --strict "$work/unpacked/Token Cost App - OC Codex.app"
+          test "$(lipo -archs "$work/unpacked/Token Cost App - OC Codex.app/Contents/MacOS/CodexTokenCostApp")" = arm64
+          hdiutil verify "$DMG_PATH"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3.0.2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
           generate_release_notes: true
+          fail_on_unmatched_files: true
+          body: ${{ inputs.recover_v143_packaging && 'Original v1.4.3 tag source f1e61e93e90f8b5fe7f41ed8e35b0ad3abf2e5e9; packaging-only recovery of Ed25519 signing input compatibility. See linked Actions run for exact script blob provenance.' || '' }}
           files: |
             ${{ steps.release_assets.outputs.zip_path }}
             ${{ steps.release_assets.outputs.dmg_path }}
